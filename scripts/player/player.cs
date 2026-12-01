@@ -1,74 +1,70 @@
 using Godot;
 using System;
 
-//partial permite tener la clase dividida en varios scripts, es mas util para la funcionalidad de godot por debajo que para el desarrollador, aun que podemos hacer cosas con el
-public partial class player : CharacterBody2D
+public partial class player : RigidBody2D
 {
-	private float speed;
-	private float runMultiplier;
-	private float jumpForce;
-	private float gravity;
+	[Export] public float MoveSpeed = 250f;
+	[Export] public float JumpForce = 420f;
+	[Export] public float Gravity = 980f;
 
-	private Key rightKey, leftKey, jumpKey, runKey;
+	public Intentions WantsTo {get;} = new Intentions();
+	private PlayerInput _playerInput = new PlayerInput();
 
+	private Area2D groundArea;
 	private bool isGrounded;
+	
 
-	private RayCast2D floorRay;
 
-	//Equivalente a Start() se ejecuta al entrar en escena
-	public override void _Ready(){
-		speed = 300.0f;
-		runMultiplier = 1.5f;
-		jumpForce = -400.0f;
-		gravity = 980.0f;
+	public override void _Ready()
+	{
+		ContactMonitor = true;
+		MaxContactsReported = 4;
+		LockRotation = true;
+		GravityScale = 0f;
 
-		rightKey = Key.D;
-		leftKey = Key.A;
-		jumpKey = Key.Space;
-		runKey = Key.Shift;
-
-		isGrounded = false;
-
-		floorRay = GetNodeOrNull<RayCast2D>("FloorRay");
+		groundArea = GetNodeOrNull<Area2D>("GroundArea");
+		if(groundArea != null)
+		{
+			groundArea.BodyEntered += OnGroundBodyEntered;
+			groundArea.BodyExited += OnGroundBodyExited;			
+		}
 	}
 
-	//Equivalente a Update() se ejecuta en bucle cada frame
-	public override void _Process(double delta){
-		float deltaTime = (float)delta;
+	public override void _Process(double delta)
+	{
+		_playerInput.Update(WantsTo);
+	}
 
-		//Creamos una variable con la velocidad actual del CharacterBody2D
-		Vector2 currentVelocity = Velocity;
+	public override void _PhysicsProcess(double delta)
+	{
+		ApplyMovement((float)delta);		
+	}
+	private void OnGroundBodyEntered(Node2D body)
+	{
+		
+	}
+	private void OnGroundBodyExited(Node2D body)
+	{
+		
+	}
 
-		isGrounded = floorRay != null && floorRay.IsColliding();
+	private void ApplyMovement(float delta)
+	{
+		float dirX = 0f;
+		if(WantsTo.MoveLeft) dirX -= 1f;
+		if(WantsTo.MoveRight) dirX += 1f;
 
-		float directionX = 0.0f;
-		if(Input.IsKeyPressed(rightKey)){
-			directionX = 1.0f;
-		}else if(Input.IsKeyPressed(leftKey)){
-			directionX = -1.0f;
-		}
+		Vector2 velocity = LinearVelocity;
+		velocity.X = dirX * MoveSpeed;
 
-		float currentSpeed = speed;
-		if(Input.IsKeyPressed(runKey)){
-			currentSpeed *= runMultiplier;
-		}
-		currentVelocity.X = directionX * currentSpeed;
+		velocity.Y += Gravity * delta;
 
-		if(Input.IsKeyJustPressed(jumpKey) && isGrounded){
-			currentVelocity.Y = jumpForce;
+		if(WantsTo.Jump && isGrounded)
+		{
+			velocity.Y = -JumpForce;
 			isGrounded = false;
 		}
 
-		if(!isGrounded){
-			currentVelocity.Y += gravity * deltaTime;
-		}else{
-			currentVelocity.Y = 0.0f;
-		}
-
-		Position += currentVelocity * deltaTime;
-		
-
-		Velocity = currentVelocity;
-		MoveAndSlide();
+		LinearVelocity = velocity;
 	}
 }
