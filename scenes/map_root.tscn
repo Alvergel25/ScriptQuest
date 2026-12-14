@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c3cc648287sff"]
 
-[ext_resource type="Script" uid="uid://b7ihmmrswl58o" path="res://scripts/MapGenerator.cs" id="1_8wyyp"]
+[ext_resource type="Script" uid="uid://b7ihmmrswl58o" path="res://scripts/Systems/Maps/MapGenerator.cs" id="1_8wyyp"]
 
 [node name="MapRoot" type="Node2D" unique_id=1224307610]
 script = ExtResource("1_8wyyp")

@@ -2,7 +2,7 @@ using Godot;
 using System;
 
 public partial class player : RigidBody2D
-{
+{/*
 	[Export] public float MoveSpeed = 250f;
 	[Export] public float JumpForce = 420f;
 	[Export] public float Gravity = 980f;
@@ -66,5 +66,5 @@ public partial class player : RigidBody2D
 		}
 
 		LinearVelocity = velocity;
-	}
+	}*/
 }
