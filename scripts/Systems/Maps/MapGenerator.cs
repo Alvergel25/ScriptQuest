@@ -4,6 +4,8 @@ using System.Collections.Generic;
 
 public partial class MapGenerator : Node
 {
+	[Export(PropertyHint.File, "*.txt")]
+    public string MapFilePath = "";
 	[Export] public int TileSize = 100;
 	[Export] public string TilesBaseFolder = "res://assets/tiles";
 
@@ -23,18 +25,52 @@ public partial class MapGenerator : Node
 	// Called when the node enters the scene tree for the first time.
 	public override void _Ready()
 	{
-		string[] mapRows =
+		if (string.IsNullOrWhiteSpace(MapFilePath))
 		{
-			"111111111111",
-            "10001",
-            "10001",
-            "10001",
-            "10001",
-            "10001",
-			"11111"
-		};
+			GD.PushWarning($"[{Name}] MapFilePath no asignado en el Inpector.");
+			return;
+		}
 
-		GenerateMap(mapRows);
+		string[] rows = LoadMapRowsFromFile(MapFilePath);
+		if(rows.Length == 0)
+		{
+			GD.PushWarning($"[{Name}] El archivo de mapa está vacío o no se pudo leer: {MapFilePath}");
+			return;
+		}
+
+		GenerateMap(rows);
+	}
+
+	public string[] LoadMapRowsFromFile(string path)
+	{
+		if (!FileAccess.FileExists(path))
+		{
+			GD.PushError($"[{Name}] No existe el archivo de mapa: {path}");
+			return Array.Empty<string>();
+		}
+
+		using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+		if(file == null)
+		{
+			GD.PushError($"[{Name}] No se pudo abrir el archivo: {path} (Error: {FileAccess.GetOpenError()})");
+			return Array.Empty<string>();
+		}
+
+		string rawText = file.GetAsText();
+		string normalized = rawText.Replace("\r\n", "\n").Replace("\r", "\n");
+		string[] rawLines = normalized.Split('\n');
+
+		var validLines = new List<string>();
+		foreach (string line in rawLines)
+		{
+			string trimmed = line.Trim();
+			if (!string.IsNullOrEmpty(trimmed))
+			{
+				validLines.Add(trimmed);
+			}
+		}
+		
+		return validLines.ToArray();
 	}
 
 	public void GenerateMap(string[] rows)
@@ -47,7 +83,12 @@ public partial class MapGenerator : Node
 		}
 
 		_height = rows.Length;
-		_width = rows[0].Length;
+		_width = 0;
+		foreach (string r in rows)
+        {
+            if (r.Length > _width)
+                _width = r.Length;
+        }
 		_gridTypes = new string[_width, _height];
 		_gridSprites = new Sprite2D[_width, _height];
 

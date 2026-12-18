@@ -4,3 +4,4 @@
 
 [node name="MapRoot" type="Node2D" unique_id=1224307610]
 script = ExtResource("1_8wyyp")
+MapFilePath = "res://assets/maps/level_Test01.txt"
